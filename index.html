@@ -184,6 +184,9 @@ input:focus{border-color:var(--accent)}
 
 .notice{font-size:12.5px;border-radius:11px;padding:10px 12px;margin:0 12px 10px;line-height:1.5}
 .notice.warn{background:rgba(255,180,84,.1);border:1px solid rgba(255,180,84,.4);color:var(--amber)}
+.notice.sec{background:rgba(53,194,206,.1);border:1px solid rgba(53,194,206,.4);color:var(--text)}
+.notice.sec b{color:var(--accent2)}
+.notice.sec .sec-x{display:inline-block;margin-top:6px;color:var(--accent2);font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -276,6 +279,11 @@ input:focus{border-color:var(--accent)}
 
   <div class="notice warn" id="demoNotice" style="display:none"></div>
 
+  <div class="notice sec" id="secNote" style="display:none">
+    🔒 <b>Keep it safe.</b> This room is private but not end-to-end encrypted. Never share passwords, bank/UPI PINs, OTPs, card numbers or ID documents here.
+    <span class="sec-x" onclick="dismissSecNote()">Got it ✕</span>
+  </div>
+
   <div id="chatScroll">
     <div id="chatEmpty">No messages yet.<br>Say hello, share a photo, or start a voice call.</div>
     <div id="chatList"></div>
@@ -310,7 +318,7 @@ input:focus{border-color:var(--accent)}
   <div class="modal">
     <h3>Terms, Privacy & Report misuse</h3>
     <p><b>What Samvaad is.</b> A free peer-to-peer room for voice calls, chat and sharing photos/documents. You create or join rooms protected by a code and PIN. There are no accounts.</p>
-    <p><b>Your content.</b> Messages and attachments are relayed through a realtime database so people in your room can see them. Photos are compressed and attachments are kept small; attachment files auto-expire after about 24 hours to protect everyone's privacy and storage. Don't share anything you wouldn't want the people in your room to keep.</p>
+    <p><b>Your content.</b> Messages and attachments are relayed through a realtime database so people in your room can see them. Photos are compressed and attachments are kept small; attachment files auto-expire after about 24 hours to protect everyone's privacy and storage. <b>Messages are not end-to-end encrypted. Never share passwords, bank or UPI PINs, OTPs, card numbers or ID documents in a room.</b> Don't share anything you wouldn't want the people in your room to keep.</p>
     <p><b>Acceptable use.</b> You agree not to use Samvaad for anything unlawful, abusive, or harmful, including harassment, hate, or sharing illegal or non-consensual material. Rooms are private to their members — the host can remove anyone.</p>
     <p><b>No warranty.</b> Voice calls are peer-to-peer and best-effort; connection quality depends on your network. Provided "as is", with no guarantee of availability or delivery.</p>
     <p><b>Report misuse.</b> If someone misuses a room, the host should remove them. To report abuse, email the contact address published for this deployment: <b id="reportContact">[ set your contact email here ]</b> with the room code and details.</p>
@@ -657,6 +665,7 @@ function enterRoom(code, title, pin, name) {
   $("roleTag").textContent = S.role;
   $("chatList").innerHTML = ""; $("chatEmpty").style.display = "block";
   $("lobby").classList.remove("active"); $("room").classList.add("active");
+  $("secNote").style.display = localStorage.getItem("samvaad_secnote_ack") ? "none" : "block";
   renderPStrip();
 
   if (!FIREBASE_OK) {
@@ -912,6 +921,7 @@ function openParticipantActions(uid, name) {
   $("pActModal").classList.add("show");
 }
 function closePActions() { $("pActModal").classList.remove("show"); pActUid = null; }
+function dismissSecNote() { localStorage.setItem("samvaad_secnote_ack", "1"); $("secNote").style.display = "none"; }
 function pActRemove() {
   if (!pActUid) return;
   var nm = (S.participants[pActUid] || {}).name || "this member";
