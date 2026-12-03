@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0E1621">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Samvaad">
+<title>Samvaad — Talk, chat & share in one room</title>
+<style>
+:root{
+  --bg:#0E1621; --panel:#17212B; --panel2:#1E2A36; --line:#26353F;
+  --text:#E9EDF1; --dim:#8A99A8; --faint:#5E6E7C;
+  --accent:#1FBF8F; --accent2:#35C2CE; --mine:#115E52; --rec:#FF5C5C; --amber:#FFB454;
+  --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:15px;line-height:1.45;overflow:hidden}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+button{font-family:inherit;cursor:pointer}
+img{display:block}
+
+/* ---------- views ---------- */
+.view{display:none;height:100%;flex-direction:column}
+.view.active{display:flex}
+
+/* ---------- lobby ---------- */
+#lobby{overflow-y:auto;padding:calc(var(--safe-t) + 26px) 20px calc(var(--safe-b) + 30px)}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:6px}
+.brand canvas{width:52px;height:52px;border-radius:14px;flex-shrink:0}
+.brand h1{font-size:27px;font-weight:700;letter-spacing:-.02em}
+.brand h1 em{font-style:normal;color:var(--accent)}
+.tagline{color:var(--dim);font-size:14px;margin:2px 0 22px;line-height:1.5}
+.tagline b{color:var(--accent2);font-weight:600}
+
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:4px;margin-bottom:18px}
+.seg button{flex:1;background:none;border:none;color:var(--dim);font-size:14px;font-weight:600;
+  padding:9px;border-radius:9px;transition:.15s}
+.seg button.on{background:var(--accent);color:#04120d}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:19px 17px;margin-bottom:16px}
+.card h3{font-size:16px;font-weight:700;margin-bottom:3px}
+.card .sub{font-size:12.5px;color:var(--dim);margin-bottom:15px;line-height:1.5}
+label.fl{display:block;font-size:12px;color:var(--dim);font-weight:600;margin:12px 0 5px}
+input[type=text],input[type=tel],input[type=password]{width:100%;background:var(--panel2);border:1px solid var(--line);
+  border-radius:11px;padding:12px 13px;color:var(--text);font-size:15px;outline:none}
+input:focus{border-color:var(--accent)}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1}
+
+.avrow{display:flex;align-items:center;gap:13px;margin-top:4px}
+.avpick{width:54px;height:54px;border-radius:50%;background:var(--panel2);border:2px dashed var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:22px;overflow:hidden;flex-shrink:0}
+.avpick img{width:100%;height:100%;object-fit:cover}
+.avrow .hint{font-size:12px;color:var(--faint);line-height:1.45}
+
+.btn{width:100%;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:700;margin-top:17px}
+.btn-go{background:var(--accent);color:#04120d}
+.btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600}
+
+#recentCard .recent-item{display:flex;justify-content:space-between;align-items:center;
+  padding:11px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin-bottom:8px;font-size:14px}
+#recentCard .recent-item .mono{color:var(--accent2);font-size:13px}
+
+.foot{text-align:center;color:var(--faint);font-size:11.5px;line-height:1.7;margin-top:20px}
+.foot a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--faint)}
+
+/* ---------- room ---------- */
+#room{background:var(--bg)}
+.room-head{display:flex;align-items:center;gap:10px;padding:calc(var(--safe-t) + 9px) 12px 9px;
+  background:var(--panel);border-bottom:1px solid var(--line);flex-shrink:0}
+.room-head .back{background:none;border:none;color:var(--text);font-size:22px;padding:4px 6px;border-radius:9px}
+.room-head .info{flex:1;min-width:0}
+.room-head .info h2{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-head .info .sub{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-head .info .sub .mono{color:var(--accent2)}
+.hicon{background:var(--panel2);border:1px solid var(--line);color:var(--text);width:38px;height:38px;
+  border-radius:11px;font-size:17px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hicon.call-on{background:var(--rec);border-color:var(--rec)}
+
+.pstrip{display:flex;gap:14px;overflow-x:auto;padding:11px 14px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-shrink:0}
+.pstrip::-webkit-scrollbar{display:none}
+.pcell{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:50px}
+.pav-wrap{position:relative}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#2a3a47,#1b2730);
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--accent2);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.mod{box-shadow:0 0 0 2px var(--accent)}
+.call-dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--panel)}
+.pname{font-size:11px;color:var(--dim);max-width:54px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmute{font-size:9px;color:var(--amber)}
+
+/* call bar */
+#callBar{display:none;background:var(--panel2);border-bottom:1px solid var(--line);padding:10px 14px;flex-shrink:0}
+#callBar.on{display:block}
+.call-top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.call-top .pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.call-top .lbl{font-size:13px;font-weight:600;color:var(--accent)}
+.call-top .grow{flex:1}
+.call-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;
+  padding:6px 11px;font-size:12.5px;font-weight:600}
+.call-btn.end{background:var(--rec);border-color:var(--rec);color:#fff}
+#callGrid{display:flex;gap:12px;overflow-x:auto}
+#callGrid::-webkit-scrollbar{display:none}
+.ctile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}
+.ctile .cname{font-size:10.5px;color:var(--dim);max-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctile audio{display:none}
+
+/* chat */
+#chatScroll{flex:1;overflow-y:auto;padding:14px 12px 6px;
+  background:linear-gradient(180deg,var(--bg),#0b1119)}
+#chatEmpty{text-align:center;color:var(--faint);font-size:13px;margin-top:40px;line-height:1.7}
+.c-row{display:flex;margin-bottom:9px}
+.c-row.mine{justify-content:flex-end}
+.bubble{max-width:82%;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  border-top-left-radius:4px;padding:7px 10px 5px}
+.c-row.mine .bubble{background:var(--mine);border-color:transparent;border-top-left-radius:14px;border-top-right-radius:4px}
+.c-who{font-size:11.5px;font-weight:700;color:var(--accent2);margin-bottom:2px}
+.c-txt{font-size:14.5px;word-break:break-word;white-space:pre-wrap}
+.c-txt a{color:var(--accent2)}
+.c-row.mine .c-txt a{color:#9fe8d8}
+.c-img{max-width:230px;width:100%;border-radius:9px;margin:1px 0 2px}
+.c-file{display:flex;align-items:center;gap:10px;padding:6px 4px;min-width:170px}
+.c-file .fic{width:38px;height:38px;border-radius:9px;background:var(--panel2);display:flex;align-items:center;
+  justify-content:center;font-size:19px;flex-shrink:0}
+.c-row.mine .c-file .fic{background:rgba(255,255,255,.12)}
+.c-file .fname{font-size:13.5px;font-weight:600;word-break:break-word}
+.c-file .fsize{font-size:11px;color:var(--dim)}
+.c-row.mine .c-file .fsize{color:#9fe8d8}
+.c-exp{font-size:12.5px;color:var(--faint);font-style:italic;padding:2px 0}
+.c-time{font-size:10px;color:var(--faint);text-align:right;margin-top:2px}
+.c-row.mine .c-time{color:#8fd8c8}
+
+/* composer */
+.composer{display:flex;align-items:flex-end;gap:8px;padding:9px 10px calc(var(--safe-b) + 9px);
+  background:var(--panel);border-top:1px solid var(--line);flex-shrink:0}
+.composer .attach{background:var(--panel2);border:1px solid var(--line);color:var(--text);width:40px;height:40px;
+  border-radius:50%;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.composer textarea{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:20px;
+  padding:10px 14px;color:var(--text);font-size:15px;outline:none;resize:none;max-height:110px;font-family:inherit;line-height:1.35}
+.composer textarea:focus{border-color:var(--accent)}
+.composer .send{background:var(--accent);border:none;color:#04120d;width:40px;height:40px;border-radius:50%;
+  font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* attach menu */
+#attachMenu{position:fixed;left:10px;bottom:calc(var(--safe-b) + 64px);z-index:40;display:none;
+  background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:190px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#attachMenu.show{display:block}
+#attachMenu button{display:flex;align-items:center;gap:11px;width:100%;background:none;border:none;color:var(--text);
+  padding:11px 12px;border-radius:10px;font-size:14.5px;text-align:left}
+#attachMenu button:active{background:var(--panel)}
+#attachMenu .em{font-size:19px}
+
+/* modals */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:60;display:none;align-items:center;
+  justify-content:center;padding:24px}
+.modal-bg.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px;max-width:420px;width:100%;max-height:86vh;overflow-y:auto}
+.modal h3{font-size:17px;margin-bottom:12px}
+.modal p{font-size:13.5px;color:var(--dim);line-height:1.6;margin-bottom:10px}
+.modal .btn{margin-top:9px}
+
+/* lightbox */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:80;display:none;flex-direction:column}
+#lightbox.show{display:flex}
+#lightbox .lb-top{display:flex;justify-content:flex-end;gap:10px;padding:calc(var(--safe-t) + 12px) 16px 12px}
+#lightbox .lb-top button{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600}
+#lightbox .lb-img{flex:1;display:flex;align-items:center;justify-content:center;padding:0 12px 24px}
+#lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 80px);transform:translateX(-50%);
+  background:#000;border:1px solid var(--line);color:#fff;padding:11px 17px;border-radius:12px;font-size:13.5px;
+  z-index:100;opacity:0;pointer-events:none;transition:.25s;max-width:88%;text-align:center}
+#toast.show{opacity:.96}
+
+.notice{font-size:12.5px;border-radius:11px;padding:10px 12px;margin:0 12px 10px;line-height:1.5}
+.notice.warn{background:rgba(255,180,84,.1);border:1px solid rgba(255,180,84,.4);color:var(--amber)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOBBY ============ -->
+<div class="view active" id="lobby">
+  <div class="brand">
+    <canvas id="logoCanvas" width="120" height="120"></canvas>
+    <h1>Sam<em>vaad</em></h1>
+  </div>
+  <div class="tagline">Your own private room to <b>talk, chat & share</b> — voice calls up to 6, group chat, photos & documents. No sign-up, no cost.</div>
+
+  <div class="seg">
+    <button id="segJoin" class="on" onclick="lobbyMode('join')">Join a room</button>
+    <button id="segCreate" onclick="lobbyMode('create')">Create a room</button>
+  </div>
+
+  <!-- JOIN -->
+  <div class="card" id="joinCard">
+    <h3>Join a room</h3>
+    <div class="sub">Enter the code & PIN your host shared. Or just open their invite link.</div>
+    <label class="fl">Your name</label>
+    <input type="text" id="joinName" placeholder="e.g. Hyma" autocomplete="name">
+    <div class="row2">
+      <div><label class="fl">Room code</label><input type="text" id="joinCode" placeholder="ABC123" maxlength="6" autocapitalize="characters" style="text-transform:uppercase"></div>
+      <div><label class="fl">PIN</label><input type="tel" id="joinPin" placeholder="4 digits" maxlength="4" inputmode="numeric"></div>
+    </div>
+    <div class="avrow" style="margin-top:14px">
+      <label class="avpick" id="avatarPreview" for="avatarInput">+</label>
+      <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="pickAvatar(this)">
+      <div class="hint">Add a photo (optional)<br>so others recognise you.</div>
+    </div>
+    <button class="btn btn-go" onclick="joinRoom()">Join room</button>
+  </div>
+
+  <!-- CREATE -->
+  <div class="card" id="createCard" style="display:none">
+    <h3>Create a room</h3>
+    <div class="sub">You'll be the host. Share the code & PIN (or the link) to invite people.</div>
+    <label class="fl">Your name</label>
+    <input type="text" id="newName" placeholder="e.g. Krishnamurthy" autocomplete="name">
+    <label class="fl">Room name</label>
+    <input type="text" id="newRoom" placeholder="e.g. Family, Project X, Friday Call">
+    <label class="fl">Set a 4-digit PIN</label>
+    <input type="tel" id="newPin" placeholder="4 digits" maxlength="4" inputmode="numeric">
+    <div class="avrow" style="margin-top:14px">
+      <label class="avpick" id="avatarPreview2" for="avatarInput2">+</label>
+      <input type="file" id="avatarInput2" accept="image/*" style="display:none" onchange="pickAvatar(this)">
+      <div class="hint">Add your photo (optional).</div>
+    </div>
+    <button class="btn btn-go" onclick="createRoom()">Create & enter</button>
+  </div>
+
+  <div class="card" id="recentCard" style="display:none">
+    <h3>Recent rooms</h3>
+    <div class="sub">Tap to fill in the details again.</div>
+    <div id="recentList"></div>
+  </div>
+
+  <div class="foot">
+    <a onclick="$('legalModal').classList.add('show')">Terms · Privacy · Report misuse</a><br>
+    Designed &amp; Architected by Krishnamurthy Kandregula · Made by Claude
+  </div>
+</div>
+
+<!-- ============ ROOM ============ -->
+<div class="view" id="room">
+  <div class="room-head">
+    <button class="back" onclick="leaveRoom()" aria-label="Leave">←</button>
+    <div class="info">
+      <h2 id="roomTitle">Room</h2>
+      <div class="sub">Code <span class="mono" id="roomCode">——</span> · <span id="partCount">1</span> in room · <span id="roleTag">member</span></div>
+    </div>
+    <button class="hicon" id="callBtn" onclick="toggleCall()" aria-label="Voice call">📞</button>
+    <button class="hicon" onclick="shareRoom()" aria-label="Invite">⇪</button>
+    <button class="hicon" onclick="exitApp()" aria-label="Exit">⏻</button>
+  </div>
+
+  <div class="pstrip" id="pstrip"></div>
+
+  <div id="callBar">
+    <div class="call-top">
+      <span class="pulse"></span><span class="lbl" id="callLbl">Voice call</span>
+      <span class="grow"></span>
+      <button class="call-btn" id="muteBtn" onclick="toggleMute()">🎙 Mute</button>
+      <button class="call-btn end" onclick="endCall()">End call</button>
+    </div>
+    <div id="callGrid"></div>
+  </div>
+
+  <div class="notice warn" id="demoNotice" style="display:none"></div>
+
+  <div id="chatScroll">
+    <div id="chatEmpty">No messages yet.<br>Say hello, share a photo, or start a voice call.</div>
+    <div id="chatList"></div>
+  </div>
+
+  <div id="attachMenu">
+    <button onclick="triggerPhoto()"><span class="em">📷</span> Photo</button>
+    <button onclick="triggerDoc()"><span class="em">📄</span> Document</button>
+  </div>
+
+  <div class="composer">
+    <button class="attach" onclick="toggleAttachMenu()" aria-label="Attach">＋</button>
+    <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="onPhotoPick(this)">
+    <input type="file" id="docInput" style="display:none" onchange="onDocPick(this)">
+    <textarea id="chatInput" rows="1" placeholder="Message" oninput="autoGrow(this)"></textarea>
+    <button class="send" onclick="sendChat()" aria-label="Send">➤</button>
+  </div>
+</div>
+
+<!-- Participant actions (host) -->
+<div class="modal-bg" id="pActModal">
+  <div class="modal">
+    <h3 id="pActName">Member</h3>
+    <p>You're the host of this room. You can remove this person — they'll be signed out immediately.</p>
+    <button class="btn btn-ghost" style="border-color:rgba(255,92,92,.5);color:#ff8f8f" onclick="pActRemove()">Remove from room</button>
+    <button class="btn btn-ghost" onclick="closePActions()">Cancel</button>
+  </div>
+</div>
+
+<!-- Legal -->
+<div class="modal-bg" id="legalModal">
+  <div class="modal">
+    <h3>Terms, Privacy & Report misuse</h3>
+    <p><b>What Samvaad is.</b> A free peer-to-peer room for voice calls, chat and sharing photos/documents. You create or join rooms protected by a code and PIN. There are no accounts.</p>
+    <p><b>Your content.</b> Messages and attachments are relayed through a realtime database so people in your room can see them. Photos are compressed and attachments are kept small; attachment files auto-expire after about 24 hours to protect everyone's privacy and storage. Don't share anything you wouldn't want the people in your room to keep.</p>
+    <p><b>Acceptable use.</b> You agree not to use Samvaad for anything unlawful, abusive, or harmful, including harassment, hate, or sharing illegal or non-consensual material. Rooms are private to their members — the host can remove anyone.</p>
+    <p><b>No warranty.</b> Voice calls are peer-to-peer and best-effort; connection quality depends on your network. Provided "as is", with no guarantee of availability or delivery.</p>
+    <p><b>Report misuse.</b> If someone misuses a room, the host should remove them. To report abuse, email the contact address published for this deployment: <b id="reportContact">[ set your contact email here ]</b> with the room code and details.</p>
+    <button class="btn btn-go" onclick="$('legalModal').classList.remove('show')">Close</button>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <div class="lb-top">
+    <button id="lbSave">⬇ Save</button>
+    <button onclick="$('lightbox').classList.remove('show')">✕ Close</button>
+  </div>
+  <div class="lb-img"><img id="lbImg" src="" alt=""></div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase compat CDN -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+/* ============================================================
+   CONFIG — Samvaad (no AI, no serverless; static + Firebase only)
+   ============================================================ */
+var CONFIG = {
+  // Reuses the same Realtime Database as the other apps. To give Samvaad its
+  // own database, create a new Firebase project (Realtime Database) and paste
+  // its config here.
+  FIREBASE: {
+    apiKey: "AIzaSyA6iWkSalpENG7V16vI1OYmp5-53pURnK0",
+    authDomain: "meet-ai-fc4c2.firebaseapp.com",
+    databaseURL: "https://meet-ai-fc4c2-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "meet-ai-fc4c2"
+  },
+  // Put your own contact email here (shown on the Report-misuse page):
+  REPORT_CONTACT: "",
+  MAX_CALL: 6,                 // voice-call speaker cap
+  DOC_MAX_BYTES: 900 * 1024,   // attachment size cap (Realtime DB friendly)
+  ATTACH_TTL: 24 * 3600 * 1000 // attachment payloads auto-expire after 24h
+};
+
+/* ============================================================
+   State
+   ============================================================ */
+var db = null, FIREBASE_OK = false;
+var S = {
+  room: null, pin: null, name: null, uid: null, role: "member",
+  chat: [], participants: {}, listeners: []
+};
+var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+             (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+try {
+  if (typeof firebase === "undefined") {
+    console.warn("Firebase SDK not loaded (sandboxed preview) — demo mode");
+  } else if (CONFIG.FIREBASE.apiKey.indexOf("YOUR_") !== 0) {
+    firebase.initializeApp(CONFIG.FIREBASE);
+    db = firebase.database();
+    FIREBASE_OK = true;
+  }
+} catch (e) { console.warn("Firebase init failed:", e); }
+
+S.uid = localStorage.getItem("samvaad_uid") ||
+        ("u" + Math.random().toString(36).slice(2, 9));
+localStorage.setItem("samvaad_uid", S.uid);
+
+/* ============================================================
+   Canvas logo — two overlapping chat bubbles (iOS-safe arcTo)
+   ============================================================ */
+function roundedPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function bubble(ctx, x, y, w, h, color, tailLeft) {
+  var r = h * 0.36;
+  roundedPath(ctx, x, y, w, h, r);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath();
+  if (tailLeft) { ctx.moveTo(x + w * 0.30, y + h - 1); ctx.lineTo(x + w * 0.12, y + h + h * 0.26); ctx.lineTo(x + w * 0.52, y + h - 1); }
+  else { ctx.moveTo(x + w * 0.70, y + h - 1); ctx.lineTo(x + w * 0.88, y + h + h * 0.26); ctx.lineTo(x + w * 0.48, y + h - 1); }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function drawLogo(canvas) {
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d"), s = canvas.width;
+  var g = ctx.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0, "#102A2A"); g.addColorStop(1, "#0A1420");
+  roundedPath(ctx, 0, 0, s, s, s * 0.24);
+  ctx.fillStyle = g; ctx.fill();
+  // back bubble (cyan)
+  bubble(ctx, s * 0.34, s * 0.22, s * 0.44, s * 0.30, "#35C2CE", false);
+  // front bubble (emerald), overlapping, with three dots
+  bubble(ctx, s * 0.17, s * 0.40, s * 0.46, s * 0.31, "#1FBF8F", true);
+  ctx.fillStyle = "#04120d";
+  var dy = s * 0.555, dx0 = s * 0.27, gap = s * 0.10, rr = s * 0.028;
+  for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(dx0 + i * gap, dy, rr, 0, Math.PI * 2); ctx.fill(); }
+}
+drawLogo(document.getElementById("logoCanvas"));
+
+/* PWA icon + manifest via data URI */
+(function () {
+  var c = document.createElement("canvas"); c.width = 512; c.height = 512;
+  drawLogo(c);
+  var icon = c.toDataURL("image/png");
+  var manifest = {
+    name: "Samvaad", short_name: "Samvaad", start_url: ".",
+    display: "standalone", background_color: "#0E1621", theme_color: "#0E1621",
+    icons: [{ src: icon, sizes: "512x512", type: "image/png" }]
+  };
+  var link = document.createElement("link");
+  link.rel = "manifest";
+  link.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
+  document.head.appendChild(link);
+  var apple = document.createElement("link");
+  apple.rel = "apple-touch-icon"; apple.href = icon;
+  document.head.appendChild(apple);
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+
+/* ============================================================
+   Avatar
+   ============================================================ */
+var MY_AVATAR = localStorage.getItem("samvaad_avatar") || "";
+function pickAvatar(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement("canvas"), size = 96;
+      c.width = size; c.height = size;
+      var ctx = c.getContext("2d");
+      var min = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, size, size);
+      MY_AVATAR = c.toDataURL("image/jpeg", 0.7);
+      localStorage.setItem("samvaad_avatar", MY_AVATAR);
+      renderAvatarPreview();
+      if (FIREBASE_OK && S.room)
+        db.ref("rooms/" + S.room + "/participants/" + S.uid + "/avatar").set(MY_AVATAR);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function renderAvatarPreview() {
+  ["avatarPreview", "avatarPreview2"].forEach(function (id) {
+    var el = $(id);
+    if (el) el.innerHTML = MY_AVATAR ? '<img src="' + MY_AVATAR + '" alt="">' : "+";
+  });
+}
+function initialsOf(name) {
+  return String(name || "?").trim().split(/\s+/).map(function (w) { return w[0]; })
+    .join("").slice(0, 2).toUpperCase();
+}
+function avatarHTML(p, extraClass) {
+  var cls = "avatar" + (p.role === "host" ? " mod" : "") + (extraClass ? " " + extraClass : "");
+  return '<div class="' + cls + '">' +
+    (p.avatar ? '<img src="' + p.avatar + '" alt="">' : esc(initialsOf(p.name))) + "</div>";
+}
+function renderPStrip() {
+  var strip = $("pstrip");
+  if (!strip) return;
+  var people = [], seen = {};
+  for (var uid in S.participants) {
+    people.push({ uid: uid, name: S.participants[uid].name, role: S.participants[uid].role,
+                  avatar: S.participants[uid].avatar, inCall: S.participants[uid].inCall });
+    seen[uid] = true;
+  }
+  if (!seen[S.uid]) people.unshift({ uid: S.uid, name: S.name, role: S.role, avatar: MY_AVATAR, inCall: RTC.on });
+  var isHost = S.role === "host";
+  strip.innerHTML = people.map(function (p) {
+    var dot = p.inCall ? '<span class="call-dot"></span>' : "";
+    var canManage = isHost && p.uid !== S.uid;
+    var tap = canManage
+      ? ' onclick="openParticipantActions(\'' + p.uid + '\',\'' + esc(p.name).replace(/'/g, "\\'") + '\')" style="cursor:pointer"'
+      : "";
+    var hint = canManage ? '<div class="pmute">manage</div>' : "";
+    return '<div class="pcell"' + tap + '>' +
+      '<div class="pav-wrap">' + avatarHTML(p) + dot + '</div>' +
+      '<div class="pname">' + esc(p.uid === S.uid ? "You" : p.name) + "</div>" + hint + "</div>";
+  }).join("");
+}
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+function $(id) { return document.getElementById(id); }
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2800);
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function linkify(escaped) {
+  return escaped.replace(/(https?:\/\/[^\s<]+)/g, function (u) {
+    return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
+  });
+}
+function nowTs() {
+  var d = new Date();
+  return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+}
+function fmtSize(b) {
+  if (!b) return "";
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(0) + " KB";
+  return (b / 1048576).toFixed(1) + " MB";
+}
+function roomCodeGen() {
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
+  for (var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 110) + "px"; }
+
+function saveRecent(code, title, pin, role) {
+  var list = JSON.parse(localStorage.getItem("samvaad_recent") || "[]")
+    .filter(function (r) { return r.code !== code; });
+  list.unshift({ code: code, title: title, pin: pin, role: role, at: Date.now() });
+  localStorage.setItem("samvaad_recent", JSON.stringify(list.slice(0, 8)));
+}
+function renderRecent() {
+  var list = JSON.parse(localStorage.getItem("samvaad_recent") || "[]");
+  if (!list.length) { $("recentCard").style.display = "none"; return; }
+  $("recentCard").style.display = "block";
+  $("recentList").innerHTML = list.map(function (r) {
+    return '<div class="recent-item" onclick="quickRejoin(\'' + r.code + '\')">' +
+      '<span>' + esc(r.title) + '</span><span class="mono">' + r.code + '</span></div>';
+  }).join("");
+}
+function quickRejoin(code) {
+  var list = JSON.parse(localStorage.getItem("samvaad_recent") || "[]");
+  var r = null;
+  for (var i = 0; i < list.length; i++) if (list[i].code === code) r = list[i];
+  if (!r) return;
+  lobbyMode("join");
+  $("joinCode").value = r.code; $("joinPin").value = r.pin;
+  $("joinName").value = localStorage.getItem("samvaad_name") || "";
+  toast("Details filled — tap Join room");
+}
+
+function lobbyMode(mode) {
+  var host = mode === "create";
+  $("createCard").style.display = host ? "block" : "none";
+  $("joinCard").style.display = host ? "none" : "block";
+  $("segCreate").classList.toggle("on", host);
+  $("segJoin").classList.toggle("on", !host);
+}
+(function initLobbyMode() {
+  var qs = new URLSearchParams(location.search);
+  var code = qs.get("code");
+  if (code) {
+    var jc = $("joinCode"); if (jc) jc.value = code.toUpperCase();
+    var jp = qs.get("pin"); if (jp && $("joinPin")) $("joinPin").value = jp;
+    var nm = localStorage.getItem("samvaad_name"); if (nm && $("joinName")) $("joinName").value = nm;
+  }
+  lobbyMode(qs.has("host") ? "create" : "join");
+})();
+renderRecent();
+renderAvatarPreview();
+// Fill the report-misuse contact from CONFIG if set
+if (CONFIG.REPORT_CONTACT && $("reportContact")) $("reportContact").textContent = CONFIG.REPORT_CONTACT;
+
+/* ============================================================
+   Room lifecycle
+   ============================================================ */
+function requireFirebase() {
+  if (FIREBASE_OK) return true;
+  toast("Firebase not configured — local demo mode");
+  return false;
+}
+function createRoom() {
+  var name = $("newName").value.trim(), title = $("newRoom").value.trim(), pin = $("newPin").value.trim();
+  if (!name || !title || !/^\d{4}$/.test(pin)) { toast("Name, room name and a 4-digit PIN required"); return; }
+  var code = roomCodeGen();
+  S.role = "host";
+  enterRoom(code, title, pin, name);
+  if (FIREBASE_OK) {
+    db.ref("rooms/" + code + "/meta").set({ title: title, pin: pin, host: S.uid, createdAt: Date.now() });
+  } else { requireFirebase(); }
+}
+function joinRoom() {
+  var name = $("joinName").value.trim(),
+      code = $("joinCode").value.trim().toUpperCase(),
+      pin = $("joinPin").value.trim();
+  if (!name) { toast("Please enter your name to join"); $("joinName").focus(); return; }
+  if (code.length !== 6 || !/^\d{4}$/.test(pin)) { toast("Check the room code and PIN"); return; }
+  if (!FIREBASE_OK) { requireFirebase(); S.role = "member"; enterRoom(code, "Local room", pin, name); return; }
+  db.ref("rooms/" + code + "/meta").once("value").then(function (snap) {
+    var meta = snap.val();
+    if (!meta) { toast("Room not found — check the code"); return; }
+    if (String(meta.pin) !== pin) { toast("Wrong PIN"); return; }
+    S.role = (meta.host === S.uid) ? "host" : "member";
+    enterRoom(code, meta.title, pin, name);
+  });
+}
+function enterRoom(code, title, pin, name) {
+  S.room = code; S.pin = pin; S.name = name;
+  S.chat = []; S.participants = {};
+  localStorage.setItem("samvaad_name", name);
+  saveRecent(code, title, pin, S.role);
+  $("roomTitle").textContent = title;
+  $("roomCode").textContent = code;
+  $("roleTag").textContent = S.role;
+  $("chatList").innerHTML = ""; $("chatEmpty").style.display = "block";
+  $("lobby").classList.remove("active"); $("room").classList.add("active");
+  renderPStrip();
+
+  if (!FIREBASE_OK) {
+    var n = $("demoNotice");
+    n.style.display = "block";
+    n.innerHTML = "<b>Demo mode — Firebase not configured.</b> Messages, sharing and calls go live once deployed with a real Firebase config.";
+    toast("⚠ Demo mode: no realtime sync");
+  } else {
+    $("demoNotice").style.display = "none";
+    attachListeners(code);
+    var pref = db.ref("rooms/" + code + "/participants/" + S.uid);
+    pref.set({ name: name, role: S.role, joinedAt: Date.now(), avatar: MY_AVATAR || null, inCall: false });
+    pref.onDisconnect().remove();
+    watchKicked();
+    pruneAttachments();
+    clearInterval(S._pruneT);
+    S._pruneT = setInterval(pruneAttachments, 20 * 60 * 1000);
+  }
+}
+function leaveRoom() {
+  endCall();
+  detachListeners();
+  clearInterval(S._pruneT);
+  if (FIREBASE_OK && S.room) db.ref("rooms/" + S.room + "/participants/" + S.uid).remove();
+  S.room = null;
+  $("room").classList.remove("active"); $("lobby").classList.add("active");
+  renderRecent();
+}
+function exitApp() {
+  if (!window.confirm("Exit Samvaad? You'll leave this room.")) return;
+  if (S.room) leaveRoom();
+  try { window.open("", "_self"); window.close(); } catch (e) {}
+}
+function attachListeners(code) {
+  detachListeners();
+  var base = "rooms/" + code;
+  var cRef = db.ref(base + "/chat").limitToLast(300);
+  cRef.on("child_added", function (snap) { onChatMsg(snap.val(), snap.key); });
+  cRef.on("child_changed", function (snap) { onChatChanged(snap.val(), snap.key); });
+  S.listeners.push(cRef);
+  var pRef = db.ref(base + "/participants");
+  pRef.on("value", function (snap) {
+    S.participants = snap.val() || {};
+    $("partCount").textContent = Object.keys(S.participants).length || 1;
+    renderPStrip();
+    syncPeers();
+  });
+  S.listeners.push(pRef);
+}
+function detachListeners() {
+  for (var i = 0; i < S.listeners.length; i++) S.listeners[i].off();
+  S.listeners = [];
+}
+function shareRoom() {
+  var base = location.origin + location.pathname;
+  var link = base + "?code=" + encodeURIComponent(S.room) + "&pin=" + encodeURIComponent(S.pin);
+  var text = 'Join my Samvaad room "' + $("roomTitle").textContent + '".\n' +
+             "Tap the link, enter your name, and join:\n" + link;
+  if (navigator.share) navigator.share({ title: "Samvaad room invite", text: text }).catch(function () {});
+  else { copyText(text); toast("Invite copied — link includes the PIN"); }
+}
+function copyText(t) {
+  var ta = document.createElement("textarea");
+  ta.value = t; document.body.appendChild(ta);
+  ta.select(); try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+/* ============================================================
+   Chat + attachments
+   ============================================================ */
+var ATT = [];   // in-memory registry of attachment payloads for download
+function sendChat() {
+  var input = $("chatInput"), text = input.value.trim();
+  if (!text) return;
+  input.value = ""; autoGrow(input);
+  pushMsg({ kind: "text", text: text });
+}
+function pushMsg(extra) {
+  var msg = { who: S.name, uid: S.uid, ts: nowTs(), at: Date.now() };
+  for (var k in extra) msg[k] = extra[k];
+  if (FIREBASE_OK && S.room) db.ref("rooms/" + S.room + "/chat").push(msg);
+  else onChatMsg(msg, "local" + Date.now());
+}
+function onChatMsg(msg, key) {
+  if (!msg) return;
+  msg._key = key;
+  S.chat.push(msg);
+  $("chatEmpty").style.display = "none";
+  var div = document.createElement("div");
+  div.className = "c-row" + (msg.uid === S.uid ? " mine" : "");
+  div.id = "msg-" + key;
+  div.innerHTML = '<div class="bubble">' + bubbleInner(msg) + '</div>';
+  $("chatList").appendChild(div);
+  $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
+}
+function onChatChanged(msg, key) {
+  // used when an attachment payload expires (data removed by prune)
+  var div = $("msg-" + key);
+  if (div && msg) div.innerHTML = '<div class="bubble">' + bubbleInner(msg) + '</div>';
+}
+function bubbleInner(msg) {
+  var mine = msg.uid === S.uid;
+  var out = mine ? "" : '<div class="c-who">' + esc(msg.who) + '</div>';
+  if (msg.kind === "image") {
+    if (msg.data) {
+      var id = ATT.push({ data: msg.data, name: msg.name || "photo.jpg" }) - 1;
+      out += '<img class="c-img" src="' + msg.data + '" onclick="openLightbox(' + id + ')" alt="photo">';
+      if (msg.text) out += '<div class="c-txt">' + linkify(esc(msg.text)) + '</div>';
+    } else out += '<div class="c-exp">📷 Photo expired (24h)</div>';
+  } else if (msg.kind === "file") {
+    if (msg.data) {
+      var fid = ATT.push({ data: msg.data, name: msg.name || "file" }) - 1;
+      out += '<div class="c-file" onclick="downloadAtt(' + fid + ')">' +
+        '<div class="fic">' + fileEmoji(msg.name) + '</div>' +
+        '<div><div class="fname">' + esc(msg.name || "file") + '</div>' +
+        '<div class="fsize">' + fmtSize(msg.size) + ' · tap to save</div></div></div>';
+    } else out += '<div class="c-exp">📄 ' + esc(msg.name || "File") + ' — expired (24h)</div>';
+  } else {
+    out += '<div class="c-txt">' + linkify(esc(msg.text || "")) + '</div>';
+  }
+  out += '<div class="c-time">' + esc(msg.ts || "") + '</div>';
+  return out;
+}
+function fileEmoji(name) {
+  var ext = String(name || "").split(".").pop().toLowerCase();
+  if (ext === "pdf") return "📕";
+  if (["doc", "docx"].indexOf(ext) >= 0) return "📘";
+  if (["xls", "xlsx", "csv"].indexOf(ext) >= 0) return "📗";
+  if (["ppt", "pptx"].indexOf(ext) >= 0) return "📙";
+  if (["zip", "rar", "7z"].indexOf(ext) >= 0) return "🗜";
+  return "📄";
+}
+
+/* ---- attach menu ---- */
+function toggleAttachMenu() { $("attachMenu").classList.toggle("show"); }
+function closeAttachMenu() { $("attachMenu").classList.remove("show"); }
+function triggerPhoto() { closeAttachMenu(); $("photoInput").click(); }
+function triggerDoc() { closeAttachMenu(); $("docInput").click(); }
+document.addEventListener("click", function (e) {
+  var m = $("attachMenu");
+  if (m.classList.contains("show") && !m.contains(e.target) && !e.target.classList.contains("attach"))
+    closeAttachMenu();
+});
+
+function onPhotoPick(input) {
+  var file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  toast("Compressing photo…");
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var img = new Image();
+    img.onload = function () {
+      var max = 1280, w = img.width, h = img.height;
+      if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+      else if (h > max) { w = Math.round(w * max / h); h = max; }
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      var q = 0.72, data = c.toDataURL("image/jpeg", q);
+      while (data.length > 260000 && q > 0.4) { q -= 0.1; data = c.toDataURL("image/jpeg", q); }
+      pushMsg({ kind: "image", data: data, name: (file.name || "photo").replace(/\.\w+$/, "") + ".jpg", size: Math.round(data.length * 0.75) });
+    };
+    img.onerror = function () { toast("Couldn't read that image"); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function onDocPick(input) {
+  var file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  if (file.size > CONFIG.DOC_MAX_BYTES) {
+    toast("File too large (" + fmtSize(file.size) + "). Keep documents under " + fmtSize(CONFIG.DOC_MAX_BYTES) + " in this free version.");
+    return;
+  }
+  toast("Attaching " + file.name + "…");
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    pushMsg({ kind: "file", data: e.target.result, name: file.name, size: file.size, mime: file.type || "application/octet-stream" });
+  };
+  reader.onerror = function () { toast("Couldn't read that file"); };
+  reader.readAsDataURL(file);
+}
+
+/* ---- download / lightbox ---- */
+function dataURLtoBlob(d) {
+  var a = d.split(","), mime = (a[0].match(/:(.*?);/) || [, "application/octet-stream"])[1];
+  var bin = atob(a[1]), n = bin.length, u = new Uint8Array(n);
+  while (n--) u[n] = bin.charCodeAt(n);
+  return new Blob([u], { type: mime });
+}
+function downloadAtt(i) {
+  var a = ATT[i]; if (!a) return;
+  saveOrShareFile(dataURLtoBlob(a.data), a.name || "file");
+}
+function openLightbox(i) {
+  var a = ATT[i]; if (!a) return;
+  $("lbImg").src = a.data;
+  $("lbSave").onclick = function () { saveOrShareFile(dataURLtoBlob(a.data), a.name || "photo.jpg"); };
+  $("lightbox").classList.add("show");
+}
+function saveOrShareFile(blob, filename) {
+  if (window.showSaveFilePicker) {
+    var types = [{ description: "File", accept: {} }];
+    types[0].accept[blob.type || "application/octet-stream"] = ["." + filename.split(".").pop()];
+    window.showSaveFilePicker({ suggestedName: filename, types: types })
+      .then(function (h) { return h.createWritable().then(function (w) { return w.write(blob).then(function () { return w.close(); }); }); })
+      .then(function () { toast("Saved: " + filename); })
+      .catch(function (e) { if (String(e).indexOf("AbortError") === -1) plainDownload(blob, filename); });
+    return;
+  }
+  try {
+    var file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] })
+        .then(function () { toast("Shared — choose Save to Files, WhatsApp, or email"); })
+        .catch(function () { plainDownload(blob, filename); });
+      return;
+    }
+  } catch (e) {}
+  plainDownload(blob, filename);
+}
+function plainDownload(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  toast(IS_IOS ? "Saved to your Files app → Downloads" : "Saved to your Downloads folder");
+}
+
+/* ---- attachment auto-expiry (host prunes payloads >24h) ---- */
+function pruneAttachments() {
+  if (S.role !== "host" || !FIREBASE_OK || !S.room) return;
+  var cutoff = Date.now() - CONFIG.ATTACH_TTL;
+  db.ref("rooms/" + S.room + "/chat").orderByChild("at").endAt(cutoff).once("value").then(function (snap) {
+    snap.forEach(function (ch) {
+      var m = ch.val();
+      if (m && (m.kind === "image" || m.kind === "file") && m.data) ch.ref.update({ data: null, expired: true });
+    });
+  }).catch(function () {});
+}
+
+/* ============================================================
+   Host: remove a member
+   ============================================================ */
+var pActUid = null;
+function openParticipantActions(uid, name) {
+  if (S.role !== "host") return;
+  pActUid = uid;
+  $("pActName").textContent = name;
+  $("pActModal").classList.add("show");
+}
+function closePActions() { $("pActModal").classList.remove("show"); pActUid = null; }
+function pActRemove() {
+  if (!pActUid) return;
+  var nm = (S.participants[pActUid] || {}).name || "this member";
+  if (!window.confirm("Remove " + nm + " from the room?")) return;
+  if (FIREBASE_OK && S.room) {
+    db.ref("rooms/" + S.room + "/kicked/" + pActUid).set(Date.now());
+    db.ref("rooms/" + S.room + "/participants/" + pActUid).remove();
+  }
+  toast(nm + " removed");
+  closePActions();
+}
+function watchKicked() {
+  if (!(FIREBASE_OK && S.room)) return;
+  var ref = db.ref("rooms/" + S.room + "/kicked/" + S.uid);
+  ref.on("value", function (snap) {
+    if (snap.val()) {
+      snap.ref.remove();
+      if (S.role !== "host") { leaveRoom(); window.alert("The host removed you from the room."); }
+    }
+  });
+  S.listeners.push(ref);
+}
+
+/* ============================================================
+   Voice call — WebRTC mesh (audio only), capped at MAX_CALL
+   ============================================================ */
+var RTC = { on: false, stream: null, peers: {}, sigRef: null, joinedAt: 0 };
+var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+function inCallCount() {
+  var n = 0;
+  for (var u in S.participants) if (S.participants[u].inCall) n++;
+  return n;
+}
+function toggleCall() { RTC.on ? endCall() : startCall(); }
+function startCall() {
+  if (!FIREBASE_OK) { toast("Voice calls need Firebase configured (realtime signaling)"); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("Mic not available in this browser"); return; }
+  if (inCallCount() >= CONFIG.MAX_CALL) { toast("Call is full — up to " + CONFIG.MAX_CALL + " people can be on a call"); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+    .then(function (stream) {
+      RTC.stream = stream; RTC.on = true; RTC.joinedAt = Date.now();
+      $("callBtn").classList.add("call-on");
+      $("callBar").classList.add("on");
+      addCallTile(S.uid, S.name, MY_AVATAR, stream, true);
+      listenSignals();
+      syncPeers();
+      db.ref("rooms/" + S.room + "/participants/" + S.uid + "/inCall").set(true);
+      toast("You're on the call — others tap 📞 to join");
+    })
+    .catch(function () { toast("Microphone permission denied"); });
+}
+function endCall() {
+  if (!RTC.on && !RTC.stream) return;
+  RTC.on = false;
+  if (RTC.stream) { RTC.stream.getTracks().forEach(function (t) { t.stop(); }); RTC.stream = null; }
+  for (var uid in RTC.peers) closePeer(uid);
+  if (RTC.sigRef) { RTC.sigRef.off(); RTC.sigRef = null; }
+  $("callGrid").innerHTML = "";
+  $("callBar").classList.remove("on");
+  $("callBtn").classList.remove("call-on");
+  $("muteBtn").textContent = "🎙 Mute";
+  if (FIREBASE_OK && S.room) db.ref("rooms/" + S.room + "/participants/" + S.uid + "/inCall").set(false);
+}
+function toggleMute() {
+  if (!RTC.stream) return;
+  var t = RTC.stream.getAudioTracks()[0];
+  if (t) { t.enabled = !t.enabled; $("muteBtn").textContent = t.enabled ? "🎙 Mute" : "🔇 Unmute"; }
+}
+function syncPeers() {
+  if (!RTC.on) return;
+  for (var uid in S.participants) {
+    if (uid === S.uid) continue;
+    if (S.participants[uid].inCall && !RTC.peers[uid]) ensurePeer(uid);
+    if (!S.participants[uid].inCall && RTC.peers[uid]) closePeer(uid);
+  }
+  for (var pid in RTC.peers) if (!S.participants[pid]) closePeer(pid);
+}
+function ensurePeer(uid) {
+  if (RTC.peers[uid]) return RTC.peers[uid];
+  var pc = new RTCPeerConnection(ICE);
+  pc._pendingIce = [];
+  RTC.peers[uid] = pc;
+  RTC.stream.getTracks().forEach(function (t) { pc.addTrack(t, RTC.stream); });
+  pc.onicecandidate = function (e) { if (e.candidate) sendSignal(uid, "ice", JSON.stringify(e.candidate)); };
+  pc.ontrack = function (e) {
+    var p = S.participants[uid] || { name: "Member" };
+    addCallTile(uid, p.name, p.avatar, e.streams[0], false);
+  };
+  pc.onconnectionstatechange = function () {
+    if (pc.connectionState === "failed") { try { pc.restartIce(); } catch (e) {} }
+    if (pc.connectionState === "closed") closePeer(uid);
+  };
+  if (S.uid < uid) {
+    pc.createOffer().then(function (offer) { return pc.setLocalDescription(offer); })
+      .then(function () { sendSignal(uid, "offer", JSON.stringify(pc.localDescription)); })
+      .catch(function (e) { console.warn("offer:", e); });
+  }
+  return pc;
+}
+function flushIce(pc) {
+  if (!pc || !pc._pendingIce) return;
+  var q = pc._pendingIce; pc._pendingIce = [];
+  q.forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); });
+}
+function closePeer(uid) {
+  var pc = RTC.peers[uid];
+  if (pc) { try { pc.close(); } catch (e) {} }
+  delete RTC.peers[uid];
+  var tile = $("ctile-" + uid);
+  if (tile) tile.remove();
+}
+function sendSignal(to, type, data) {
+  db.ref("rooms/" + S.room + "/signals").push({ from: S.uid, to: to, type: type, data: data, at: Date.now() });
+}
+function listenSignals() {
+  if (RTC.sigRef) RTC.sigRef.off();
+  RTC.sigRef = db.ref("rooms/" + S.room + "/signals");
+  RTC.sigRef.on("child_added", function (snap) {
+    var m = snap.val();
+    if (!m || m.to !== S.uid || m.at < RTC.joinedAt - 5000 || !RTC.on) return;
+    snap.ref.remove();
+    var pc = RTC.peers[m.from];
+    if (m.type === "offer") {
+      pc = ensurePeer(m.from);
+      pc.setRemoteDescription(JSON.parse(m.data)).then(function () { flushIce(pc); return pc.createAnswer(); })
+        .then(function (ans) { return pc.setLocalDescription(ans); })
+        .then(function () { sendSignal(m.from, "answer", JSON.stringify(pc.localDescription)); })
+        .catch(function (e) { console.warn("offer handling:", e); });
+    } else if (m.type === "answer" && pc) {
+      pc.setRemoteDescription(JSON.parse(m.data)).then(function () { flushIce(pc); }).catch(function (e) { console.warn(e); });
+    } else if (m.type === "ice") {
+      var cand = JSON.parse(m.data);
+      if (pc && pc.remoteDescription && pc.remoteDescription.type) pc.addIceCandidate(cand).catch(function () {});
+      else { if (!pc) pc = ensurePeer(m.from); pc._pendingIce.push(cand); }
+    }
+  });
+}
+function addCallTile(uid, name, avatar, stream, isLocal) {
+  var grid = $("callGrid");
+  var tile = $("ctile-" + uid);
+  if (!tile) { tile = document.createElement("div"); tile.className = "ctile"; tile.id = "ctile-" + uid; grid.appendChild(tile); }
+  tile.innerHTML = avatarHTML({ name: name, avatar: avatar }) +
+    '<div class="cname">' + esc(isLocal ? "You" : name) + "</div>" +
+    (isLocal ? "" : "<audio autoplay></audio>");
+  if (!isLocal) {
+    var a = tile.querySelector("audio");
+    a.srcObject = stream;
+    var p = a.play();
+    if (p && p.catch) p.catch(function () {
+      toast("Tap " + name + "'s tile to hear them");
+      tile.onclick = function () { a.play(); tile.onclick = null; };
+    });
+  }
+}
+</script>
+</body>
+</html>
