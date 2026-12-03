@@ -239,7 +239,7 @@ input:focus{border-color:var(--accent)}
 
   <div class="card" id="recentCard" style="display:none">
     <h3>Recent rooms</h3>
-    <div class="sub">Tap to fill in the details again.</div>
+    <div class="sub">Tap to rejoin — your earlier chat & shared files are still there.</div>
     <div id="recentList"></div>
   </div>
 
@@ -559,10 +559,37 @@ function quickRejoin(code) {
   var r = null;
   for (var i = 0; i < list.length; i++) if (list[i].code === code) r = list[i];
   if (!r) return;
-  lobbyMode("join");
-  $("joinCode").value = r.code; $("joinPin").value = r.pin;
-  $("joinName").value = localStorage.getItem("samvaad_name") || "";
-  toast("Details filled — tap Join room");
+  var name = localStorage.getItem("samvaad_name") || "";
+  // No saved name yet → just prefill the form so they can type it.
+  if (!name) {
+    lobbyMode("join");
+    $("joinCode").value = r.code; $("joinPin").value = r.pin;
+    $("joinName").focus();
+    toast("Enter your name, then tap Join room");
+    return;
+  }
+  // No Firebase (sandbox preview) → prefill only.
+  if (!FIREBASE_OK) {
+    lobbyMode("join");
+    $("joinCode").value = r.code; $("joinPin").value = r.pin; $("joinName").value = name;
+    toast("Details filled — tap Join room");
+    return;
+  }
+  // Rejoin straight away — the room's chat history replays on entry.
+  toast("Rejoining " + (r.title || r.code) + "…");
+  db.ref("rooms/" + r.code + "/meta").once("value").then(function (snap) {
+    var meta = snap.val();
+    if (!meta) {   // room was deleted/expired — fall back to the form
+      toast("That room no longer exists");
+      lobbyMode("join");
+      $("joinCode").value = r.code; $("joinPin").value = r.pin; $("joinName").value = name;
+      return;
+    }
+    S.role = (meta.host === S.uid) ? "host" : "member";
+    enterRoom(r.code, meta.title || r.title, String(meta.pin || r.pin), name);
+  }).catch(function () {
+    toast("Couldn't reach the room — check your connection");
+  });
 }
 
 function lobbyMode(mode) {
